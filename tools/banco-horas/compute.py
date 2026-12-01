@@ -79,6 +79,9 @@ def run(months_files,out):
                 days.append(day);d+=dt.timedelta(days=1)
             ent=tot.pop('entradas');tot['entrada_media']=round(sum(ent)/len(ent)) if ent else None
             mrec['colab'][chapa]={'tot':tot,'dias':days}
+        for chapa in emps:
+            if chapa not in mrec['colab']:
+                mrec['colab'][chapa]={'tot':{'esperado':0,'trabalhado':0,'saldo':0,'ho':0,'just':0,'inc':0,'presenca':0,'extra_fds':0,'faltas':0,'entrada_media':None,'fora_relatorio':True},'dias':[]}
         months.append(mrec)
     # acumulado
     acc={c:0 for c in emps}
