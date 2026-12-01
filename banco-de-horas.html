@@ -152,11 +152,13 @@ html.auto .gload{display:flex}
 .search{background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:7px 14px;color:var(--tx);font:inherit;font-size:13px;width:200px}
 .search:focus{outline:none;border-color:var(--g)}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{font-weight:500;color:var(--mut);text-align:right;padding:9px 10px;border-bottom:1px solid var(--rule);white-space:nowrap;cursor:pointer;user-select:none}
+.tbl th{font-weight:500;color:var(--mut);text-align:right;padding:8px 7px;border-bottom:1px solid var(--rule);line-height:1.25;vertical-align:bottom;cursor:pointer;user-select:none;font-size:12.5px}
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl th:hover{color:var(--tx)}
 .tbl th.s::after{content:" ↓";color:var(--g2)}.tbl th.s.asc::after{content:" ↑"}
-.tbl td{padding:10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl td{padding:10px 7px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{padding-left:10px}
+.tbl td.who{white-space:normal;max-width:210px}
 .tbl tr.r{cursor:pointer;transition:background .2s}
 .tbl tr.r:hover,.tbl tr.r.sel{background:var(--s2)}
 .tbl .who b{display:block;font-weight:500}
@@ -368,13 +370,13 @@ function renderTable(){
   if(filt==='pos')R=R.filter(r=>r.acumulado>0);if(filt==='neg')R=R.filter(r=>r.acumulado<0);if(filt==='inc')R=R.filter(r=>r.inc>0);
   const val=(r,k)=>k==='nome'?r.nome:r[k]??-1e9;
   R.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);const c=typeof x==='string'?x.localeCompare(y):x-y;return sortAsc?c:-c});
-  const H=[['nome','Colaborador'],['presenca','Dias com ponto'],['ho','Home office'],['just','Ausências'],['trabalhado','Trabalhadas'],['esperado','Esperadas'],['hx','Horas extras'],['entrada_media','Entrada média'],['saldo','Saldo do mês'],['anterior','Saldo anterior'],['acumulado','Acumulado'],['inc','Alertas']];
+  const H=[['nome','Colaborador'],['presenca','Dias com<br>ponto'],['ho','Home<br>office'],['just','Ausências'],['trabalhado','Trabalhadas'],['esperado','Esperadas'],['hx','Horas<br>extras'],['entrada_media','Entrada<br>média'],['saldo','Saldo<br>do mês'],['anterior','Saldo<br>anterior'],['acumulado','Acumulado'],['inc','Alertas']];
   let h='<thead><tr>'+H.map(([k,l])=>`<th data-k="${k}" class="${sortK===k?'s'+(sortAsc?' asc':''):''}">${l}</th>`).join('')+'</tr></thead><tbody>';
   if(!R.length)h+=`<tr><td colspan="${H.length}" class="empty">Nenhum colaborador neste filtro.</td></tr>`;
-  R.forEach(r=>{h+=`<tr class="r${sel===r.ch?' sel':''}" data-ch="${r.ch}"><td class="who"><b>${fullname(r.nome)}</b><small>${C[r.ch].equipe} · ${C[r.ch].ho.length?'home office '+hoTxt(C[r.ch]):'sem home office'}</small></td>
+  R.forEach(r=>{h+=`<tr class="r${sel===r.ch?' sel':''}" data-ch="${r.ch}"><td class="who" title="${fullname(r.nome)}"><b>${short(r.nome)}</b><small>${C[r.ch].equipe} · ${C[r.ch].ho.length?'HO '+hoTxt(C[r.ch]):'sem HO'}</small></td>
     <td>${r.presenca}</td><td>${r.ho}</td><td>${r.just}</td><td>${fmt(r.trabalhado,false)}</td><td>${fmt(r.esperado,false)}</td><td class="${r.hx?'pos':''}">${r.hx?'+'+fmt(r.hx,false):'–'}</td><td>${hhmm(r.entrada_media)}</td>
     <td class="${cls(r.saldo)}">${fmt(r.saldo)}</td><td class="${cls(r.anterior)}">${fmt(r.anterior)}</td><td class="acc ${cls(r.acumulado)}">${fmt(r.acumulado)}</td>
-    <td>${r.fora_relatorio?'<span class="pill">fora do relatório</span>':r.inc?`<span class="pill w">${r.inc} incompleta${r.inc>1?'s':''}</span>`:'<span class="pill">ok</span>'}</td></tr>`});
+    <td>${r.fora_relatorio?'<span class="pill" title="Não aparece no relatório de ponto deste mês">fora</span>':r.inc?`<span class="pill w" title="${r.inc} marcaç${r.inc>1?'ões':'ão'} incompleta${r.inc>1?'s':''}">${r.inc} incompl.</span>`:'<span class="pill">ok</span>'}</td></tr>`});
   $('#tbl').innerHTML=h+'</tbody>';
   $('#tbl').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortAsc=!sortAsc;else{sortK=k;sortAsc=k==='nome'};renderTable()});
   $('#tbl').querySelectorAll('tr.r').forEach(tr=>tr.onclick=()=>select(tr.dataset.ch));
