@@ -24,10 +24,15 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .brand{display:flex;align-items:center;gap:14px}
 .brand img{height:26px;display:block}
 .brand span{font-family:var(--hd);font-size:16px;color:var(--tx2);padding-left:14px;border-left:1px solid var(--rule)}
-.months{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
-.mb{padding:7px 14px;border-radius:999px;border:1px solid var(--rule);color:var(--tx2);font-size:13px;font-weight:500;transition:all .2s}
-.mb:hover{border-color:var(--g);color:var(--tx)}
-.mb.on{background:var(--g);border-color:var(--g);color:var(--ink)}
+.months{margin-left:auto;display:flex;align-items:center;gap:6px}
+.mnav{width:32px;height:32px;border-radius:50%;border:1px solid var(--rule);color:var(--tx2);font-size:16px;line-height:1;transition:all .2s}
+.mnav:hover:not(:disabled){border-color:var(--g);color:var(--tx)}
+.mnav:disabled{opacity:.35;cursor:default}
+.msel{position:relative}
+.msel select{appearance:none;-webkit-appearance:none;background:var(--s1);border:1px solid var(--rule);border-radius:999px;color:var(--tx);font:inherit;font-size:13.5px;font-weight:500;padding:7px 36px 7px 16px;cursor:pointer;min-width:170px;transition:border-color .2s}
+.msel select:hover,.msel select:focus{border-color:var(--g);outline:none}
+.msel::after{content:"";position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--g2);border-bottom:1.5px solid var(--g2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.msel select option,.msel select optgroup{background:#14253D;color:var(--tx)}
 main{max-width:1440px;margin:0 auto;padding:28px 28px 60px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
 h1{font-family:var(--hd);font-weight:600;font-size:34px;letter-spacing:-.02em;line-height:1.1}
@@ -245,8 +250,12 @@ let mi=D.meses.length-1,barMode='acc',filt='all',q='',sortK='acumulado',sortAsc=
 function mlabel(ym){const[y,m]=ym.split('-');return MES[+m-1]+'/'+y}
 function hoTxt(c){return c.ho.length?c.ho.map(i=>WD[i]).join(' e '):'sem home office'}
 function renderMonths(){
-  $('#months').innerHTML=D.meses.map((m,i)=>`<button class="mb${i===mi?' on':''}" data-i="${i}">${mlabel(m.mes)}</button>`).join('');
-  $('#months').querySelectorAll('.mb').forEach(b=>b.onclick=()=>{mi=+b.dataset.i;render()});
+  const byY={};D.meses.forEach((m,i)=>{const y=m.mes.slice(0,4);(byY[y]=byY[y]||[]).push([i,m.mes])});
+  const opts=Object.keys(byY).sort().reverse().map(y=>`<optgroup label="${y}">${byY[y].slice().reverse().map(([i,ym])=>`<option value="${i}"${i===mi?' selected':''}>${MESF[+ym.slice(5)-1][0].toUpperCase()+MESF[+ym.slice(5)-1].slice(1)} de ${y}</option>`).join('')}</optgroup>`).join('');
+  $('#months').innerHTML=`<button class="mnav" id="mprev" type="button" aria-label="Mês anterior">‹</button><label class="msel"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Mês</span><select id="msel">${opts}</select></label><button class="mnav" id="mnext" type="button" aria-label="Próximo mês">›</button>`;
+  $('#msel').onchange=e=>{mi=+e.target.value;render()};
+  $('#mprev').disabled=mi===0;$('#mnext').disabled=mi===D.meses.length-1;
+  $('#mprev').onclick=()=>{if(mi>0){mi--;render()}};$('#mnext').onclick=()=>{if(mi<D.meses.length-1){mi++;render()}};
 }
 function rows(){const M=D.meses[mi];return Object.entries(M.colab).map(([ch,v])=>({ch,nome:C[ch].nome,...v.tot,dias:v.dias}))}
 function renderHead(){
@@ -335,12 +344,14 @@ function renderTable(){
 function renderDetail(){
   const el=$('#detail');if(!sel){el.innerHTML='<p class="empty">Selecione um colaborador no gráfico, no mapa ou na tabela para ver o detalhe dia a dia.</p>';return}
   const c=C[sel],v=D.meses[mi].colab[sel];const t=v.tot;
-  const hist=D.meses.map(m=>({m:m.mes,s:m.colab[sel]?m.colab[sel].tot.saldo:0,a:m.colab[sel]?m.colab[sel].tot.acumulado:0}));
-  const mx=Math.max(60,...hist.map(h=>Math.abs(h.a)));
-  const evo=`<div class="evo"><small>Evolução do acumulado</small><svg viewBox="0 0 300 70" width="100%" height="70" role="img" aria-label="Evolução do saldo acumulado">
-    <line x1="0" y1="35" x2="300" y2="35" stroke="#3A5274" stroke-dasharray="3 3"/>
-    ${hist.map((h,i)=>{const x=hist.length===1?150:20+i*(260/(hist.length-1));const y=35-h.a/mx*28;return `<circle cx="${x}" cy="${y}" r="4" fill="${h.a>=0?'#5BBF8E':'#E8836F'}"/><text x="${x}" y="${y<35?y-8:y+16}" fill="#B7C3D5" font-size="10" text-anchor="middle">${mlabel(h.m)}</text>`}).join('')}
-    ${hist.length>1?`<polyline fill="none" stroke="#7DD3A7" stroke-width="1.5" points="${hist.map((h,i)=>(20+i*(260/(hist.length-1)))+','+(35-h.a/mx*28)).join(' ')}"/>`:''}</svg></div>`;
+  const all=D.meses.map((m,i)=>({i,m:m.mes,a:m.colab[sel]?m.colab[sel].tot.acumulado:0}));
+  const hist=all.slice(Math.max(0,mi-11),mi+1);
+  const mx=Math.max(60,...hist.map(h=>Math.abs(h.a)));const n=hist.length;const X=k=>n===1?150:24+k*(252/(n-1));const Y=a=>40-a/mx*24;
+  const lbl=k=>k===0||k===n-1||n<=6;
+  const evo=`<div class="evo"><small>Evolução do acumulado${n>1?` · últimos ${n} meses`:''}</small><svg viewBox="0 0 300 80" width="100%" height="80" role="img" aria-label="Evolução do saldo acumulado">
+    <line x1="0" y1="40" x2="300" y2="40" stroke="#3A5274" stroke-dasharray="3 3"/>
+    ${n>1?`<polyline fill="none" stroke="#7DD3A7" stroke-width="1.5" points="${hist.map((h,k)=>X(k)+','+Y(h.a)).join(' ')}"/>`:''}
+    ${hist.map((h,k)=>`<circle cx="${X(k)}" cy="${Y(h.a)}" r="${k===n-1?5:3.5}" fill="${h.a>=0?'#5BBF8E':'#E8836F'}"${k===n-1?' stroke="#F0F5F2" stroke-width="1.5"':''}><title>${mlabel(h.m)}: ${fmt(h.a)}</title></circle>${lbl(k)?`<text x="${X(k)}" y="${Y(h.a)<24||Y(h.a)>=40?Y(h.a)+17:Y(h.a)-9}" fill="#B7C3D5" font-size="10" text-anchor="middle">${mlabel(h.m)}</text>`:''}`).join('')}</svg></div>`;
   const L={ponto:'',normal:'<span class="tag">sem exceção</span>',ho:'<span class="tag ho">home office</span>',justificado:'<span class="tag just">sem ponto, sem débito</span>',falta:'<span class="tag inc" style="border-color:var(--neg);color:var(--neg2)">falta informada</span>',incompleto:'<span class="tag inc">incompleta</span>',feriado:'<span class="tag fer">feriado</span>',folga:'',extra:'<span class="tag ext">dia não útil</span>'};
   const rowsD=v.dias.filter(d=>d.tipo!=='folga'||d.p.length).map(d=>{const dim=['feriado','folga'].includes(d.tipo);
     return `<tr class="${dim?'dim':''}"><td>${WD[d.wd]} ${d.d.slice(8)}/${d.d.slice(5,7)}</td><td>${d.p.length?d.p.join(' · '):'–'}</td><td>${L[d.tipo]||''}${d.fer&&d.tipo!=='feriado'?' <span class="tag fer">'+d.fer+'</span>':''}</td>
