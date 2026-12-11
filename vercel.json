@@ -1,7 +1,17 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/ocfb", "destination": "/OCFB.html" },
-    { "source": "/ocfb-conteudo", "destination": "/OCFB-conteudo.html" }
+    {
+      "source": "/ocfb",
+      "destination": "/OCFB.html"
+    },
+    {
+      "source": "/ocfb-conteudo",
+      "destination": "/OCFB-conteudo.html"
+    },
+    {
+      "source": "/ocfb-resultado",
+      "destination": "/OCFB-resultado.html"
+    }
   ]
 }
