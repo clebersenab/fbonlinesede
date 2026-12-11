@@ -8,10 +8,6 @@
     {
       "source": "/ocfb-conteudo",
       "destination": "/OCFB-conteudo.html"
-    },
-    {
-      "source": "/ocfb-resultado",
-      "destination": "/OCFB-resultado.html"
     }
   ]
 }
